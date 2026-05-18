@@ -1,15 +1,23 @@
 {
     "name": "npm-fix-versions",
-    "version": "0.0.2",
+    "version": "1.0.0",
     "description": "This module provide fixing versions for npm modules in your project",
     "keywords": [
         "npm",
         "version",
-        "module"
+        "module",
+        "pin",
+        "lockfile",
+        "cli",
+        "dependencies"
     ],
     "repository": {
         "type": "git",
         "url": "git://github.com/biggora/npm-fix-versions.git"
+    },
+    "homepage": "https://github.com/biggora/npm-fix-versions#readme",
+    "bugs": {
+        "url": "https://github.com/biggora/npm-fix-versions/issues"
     },
     "author": {
         "name": "Aleksej Gordejev",
@@ -18,19 +26,22 @@
     },
     "license": "ISC",
     "main": "npm-fix-versions",
-    "scripts": {
-        "test": "mocha"
-    },
     "bin": {
         "npm-fix-versions": "./npm-fix-versions"
     },
+    "engines": {
+        "node": ">=18.0.0"
+    },
+    "files": [
+        "npm-fix-versions",
+        "LICENSE",
+        "README.md",
+        "CHANGELOG.md"
+    ],
+    "scripts": {
+        "test": "node --test test/"
+    },
     "dependencies": {
-        "semver": "*",
-        "commander": "*"
-    },
-    "devDependencies": {
-        "mocha": "*",
-        "chai": "*"
-    },
-    "optionalDependencies": {}
+        "semver": "^7.6.0"
+    }
 }

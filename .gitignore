@@ -7,17 +7,18 @@ ehthumbs.db
 
 ### JetBrains
 .idea/
+# mpeltonen/sbt-idea plugin
+.idea_modules/
+
+# IntelliJ
+/out/
 
 ## File-based project format:
 *.iws
 
 ## Plugin-specific files:
 
-# IntelliJ
-/out/
-
-# mpeltonen/sbt-idea plugin
-.idea_modules/
 
 ## NodeJS
 node_modules/
+/CLAUDE.md

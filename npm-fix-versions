@@ -1,86 +1,118 @@
 #!/usr/bin/env node
-/**
- * Created by Alex on 6/18/2016.
- */
-var fs = require('fs');
-var semver = require('semver');
-var program = require('commander');
-var fixPkg = require('./package.json');
+'use strict';
 
-exports.scan = function (projectDir, params) {
-    var project_dir = projectDir || __dirname;
-    var modules_dir = project_dir + '/node_modules';
-    var project_pkg;
+const fs = require('node:fs');
+const path = require('node:path');
+const { parseArgs } = require('node:util');
+const semver = require('semver');
 
+function pinSection(pkg, sectionName, modulesDir, comparator) {
+    if (!pkg[sectionName]) return;
+    for (const dep of Object.keys(pkg[sectionName])) {
+        const depPkgPath = path.join(modulesDir, dep, 'package.json');
+        try {
+            const depPkg = JSON.parse(fs.readFileSync(depPkgPath, 'utf8'));
+            const coerced = semver.coerce(depPkg.version);
+            const ver = coerced && semver.valid(coerced.version);
+            if (!ver) {
+                console.warn('WARN: invalid version for ' + dep);
+                continue;
+            }
+            pkg[sectionName][dep] = comparator + ver;
+        } catch (e) {
+            console.warn('WARN: module ' + dep + ' in ' + sectionName + ' not found in node_modules');
+        }
+    }
+}
+
+function scan(projectDir, params) {
+    const project_dir = projectDir || process.cwd();
+    const modules_dir = path.join(project_dir, 'node_modules');
+    const pkgPath = path.join(project_dir, 'package.json');
+
+    let pkgText;
+    let project_pkg;
     try {
-        project_pkg = require(project_dir + '/package.json');
+        pkgText = fs.readFileSync(pkgPath, 'utf8');
+        project_pkg = JSON.parse(pkgText);
     } catch (e) {
-        console.log('ERR: This is not project directory ' + project_dir);
+        console.error('ERR: cannot read ' + pkgPath + ': ' + e.message);
         process.exit(1);
     }
 
-    if (project_pkg.dependencies && params.production) {
-        Object.keys(project_pkg.dependencies).forEach(function (dep) {
-            var module_dir = modules_dir + '/' + dep;
-            try {
-                var pkg = require(module_dir + '/package.json');
-                var ver = pkg.version.split('-')[0];
-                ver = semver.valid(ver);
-                project_pkg.dependencies[dep] = params.comparator + ver;
-            } catch (e) {
-                console.log('WARN: module ' + dep, 'in dependencies not found in node_modules');
-            }
+    const indentMatch = pkgText.match(/\n( +)"/);
+    const indent = indentMatch ? indentMatch[1].length : 4;
+    const hadTrailingNewline = pkgText.endsWith('\n');
+
+    if (params.production) {
+        pinSection(project_pkg, 'dependencies', modules_dir, params.comparator);
+    }
+    if (params.dev) {
+        pinSection(project_pkg, 'devDependencies', modules_dir, params.comparator);
+    }
+    if (params.optional) {
+        pinSection(project_pkg, 'optionalDependencies', modules_dir, params.comparator);
+    }
+
+    try {
+        fs.writeFileSync(pkgPath, JSON.stringify(project_pkg, null, indent) + (hadTrailingNewline ? '\n' : ''));
+    } catch (e) {
+        console.error('ERR: cannot write ' + pkgPath + ': ' + e.message);
+        process.exit(1);
+    }
+}
+
+module.exports = { scan };
+
+function printHelp() {
+    console.log([
+        'Usage: npm-fix-versions [options]',
+        '',
+        'Options:',
+        '  -h, --help                output usage information',
+        '  -V, --version             output the version number',
+        '  -c, --comparator <symbol> set comparator (default: ^)',
+        '  -p, --production          process production dependencies',
+        '  -d, --dev                 process dev dependencies',
+        '  -o, --optional            process optional dependencies',
+    ].join('\n'));
+}
+
+if (require.main === module) {
+    let values;
+    try {
+        const result = parseArgs({
+            options: {
+                comparator: { type: 'string', short: 'c', default: '^' },
+                production: { type: 'boolean', short: 'p' },
+                dev:        { type: 'boolean', short: 'd' },
+                optional:   { type: 'boolean', short: 'o' },
+                help:       { type: 'boolean', short: 'h' },
+                version:    { type: 'boolean', short: 'V' },
+            },
+            allowPositionals: false,
         });
+        values = result.values;
+    } catch (e) {
+        process.stderr.write('Error: ' + e.message + '\n');
+        printHelp();
+        process.exit(1);
     }
 
-    if (project_pkg.devDependencies && params.dev) {
-        Object.keys(project_pkg.devDependencies).forEach(function (dep) {
-            var module_dir = modules_dir + '/' + dep;
-            try {
-                var pkg = require(module_dir + '/package.json');
-                var ver = pkg.version.split('-')[0];
-                ver = semver.valid(ver);
-                project_pkg.devDependencies[dep] = params.comparator + ver;
-            } catch (e) {
-                console.log('WARN: module ' + dep, 'in devDependencies not found in node_modules');
-            }
-        });
+    if (values.help) {
+        printHelp();
+        process.exit(0);
     }
 
-    if (project_pkg.optionalDependencies && params.optional) {
-        Object.keys(project_pkg.optionalDependencies).forEach(function (dep) {
-            var module_dir = modules_dir + '/' + dep;
-            try {
-                var pkg = require(module_dir + '/package.json');
-                var ver = pkg.version.split('-')[0];
-                ver = semver.valid(ver);
-                project_pkg.optionalDependencies[dep] = params.comparator + ver;
-            } catch (e) {
-                console.log('WARN: module ' + dep, 'in optionalDependencies not found in node_modules');
-            }
-        });
+    if (values.version) {
+        const fixPkg = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8'));
+        console.log(fixPkg.version);
+        process.exit(0);
     }
 
-    fs.writeFileSync(project_dir + '/package.json', JSON.stringify(project_pkg, null, 4));
-};
-
-if (!module.parent) {
-
-    program
-        .version(fixPkg.version)
-        .option('-c, --comparator', 'Add comparator', '^')
-        .option('-p, --production', 'Add production dependencies')
-        .option('-d, --dev', 'Add dev dependencies')
-        .option('-o, --optional', 'Add optional dependencies')
-        .parse(process.argv);
-
-    if (!program.dev && !program.optional) {
-        program.production = true;
+    if (!values.dev && !values.optional && !values.production) {
+        values.production = true;
     }
 
-    if (program.comparator) {
-        exports.scan(null, program);
-    } else {
-        program.help();
-    }
+    scan(null, values);
 }

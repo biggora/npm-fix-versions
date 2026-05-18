@@ -1,38 +1,49 @@
-[![Build Status](https://travis-ci.org/biggora/npm-fix-versions.png?branch=master)](https://travis-ci.org/biggora/npm-fix-versions)
-[![NPM version](https://badge.fury.io/js/npm-fix-versions.png)](http://badge.fury.io/js/npm-fix-versions)
 # npm-fix-versions
 
-This module scan `node_modules` directory and update current versions for npm modules into your project `package.json`.
+[![CI](https://img.shields.io/github/actions/workflow/status/biggora/npm-fix-versions/ci.yml?branch=master&label=CI)](https://github.com/biggora/npm-fix-versions/actions/workflows/ci.yml)
+[![npm version](https://img.shields.io/npm/v/npm-fix-versions.svg)](https://www.npmjs.com/package/npm-fix-versions)
+[![Node](https://img.shields.io/node/v/npm-fix-versions.svg)](https://nodejs.org/)
+[![License](https://img.shields.io/npm/l/npm-fix-versions.svg)](LICENSE)
+
+Scans your project's `node_modules/` directory and pins each dependency in `package.json` to the version actually installed.
+
+## Requirements
+
+- Node.js >= 18
 
 ## Installation
 
 ```bash
-$ sudo npm install npm-fix-versions -g
+npm install -g npm-fix-versions
 ```
 
 ## Usage
+
 ```
-  Usage: npm-fix-versions [options]
+Usage: npm-fix-versions [options]
 
-  Options:
-
-    -h, --help        output usage information
-    -V, --version     output the version number
-    -c, --comparator  Add comparator
-    -p, --production  Add production dependencies
-    -d, --dev         Add dev dependencies
-    -o, --optional    Add optional dependencies
+Options:
+  -h, --help                output usage information
+  -V, --version             output the version number
+  -c, --comparator <symbol> set comparator (default: ^)
+  -p, --production          process production dependencies
+  -d, --dev                 process dev dependencies
+  -o, --optional            process optional dependencies
 ```
 
-## Get started!
+## Quick start
 
 ```bash
-$ cd /project_directory
-$ npm-fix-versions -p -d -c ^
+cd /path/to/your/project
+npm-fix-versions -p -d -c ^
 ```
 
-before:
-```js
+## Example
+
+Before:
+
+```json
+{
     "dependencies": {
         "semver": "*",
         "commander": "latest"
@@ -41,19 +52,32 @@ before:
         "mocha": "*",
         "chai": "*"
     }
+}
 ```
 
-after:
-```js
+After:
+
+```json
+{
     "dependencies": {
-        "semver": "^1.0.0",
-        "commander": "^2.0.0"
+        "semver": "^7.6.0",
+        "commander": "^14.0.3"
     },
     "devDependencies": {
-        "mocha": "^3.5.0",
-        "chai": "^2.33.11"
+        "mocha": "^11.7.5",
+        "chai": "^5.1.2"
     }
+}
 ```
 
+## Programmatic API
 
+```js
+const { scan } = require('npm-fix-versions');
 
+scan('/path/to/project', { production: true, dev: true, comparator: '^' });
+```
+
+## License
+
+[ISC](LICENSE) (c) 2016-2026 Aleksej Gordejev
